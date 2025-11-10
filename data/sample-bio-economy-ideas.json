@@ -1,0 +1,37 @@
+[
+  {
+    "id": "idea_001",
+    "title": "Algae-Based Biodegradable Packaging",
+    "description": "Develop packaging materials from algae cultivation that decompose naturally within 90 days, replacing petroleum-based plastics in food industry.",
+    "category": "sustainable-materials",
+    "keywords": ["algae", "biodegradable", "packaging", "circular-economy"]
+  },
+  {
+    "id": "idea_002",
+    "title": "Agricultural Waste to Biofuel Conversion",
+    "description": "Convert agricultural residues and crop waste into bioethanol and biogas through enzymatic hydrolysis, providing renewable energy for rural communities.",
+    "category": "renewable-energy",
+    "keywords": ["biofuel", "agricultural-waste", "bioethanol", "renewable-energy"]
+  },
+  {
+    "id": "idea_003",
+    "title": "Mycelium-Based Construction Materials",
+    "description": "Create sustainable building insulation and structural materials using mycelium (mushroom roots) grown on agricultural waste substrates.",
+    "category": "green-building",
+    "keywords": ["mycelium", "construction", "sustainable-materials", "insulation"]
+  },
+  {
+    "id": "idea_004",
+    "title": "Urban Vertical Farms with Aquaponics",
+    "description": "Integrated system combining fish farming with hydroponic vegetable production in urban settings, maximizing resource efficiency and local food production.",
+    "category": "urban-agriculture",
+    "keywords": ["aquaponics", "vertical-farming", "urban-agriculture", "food-security"]
+  },
+  {
+    "id": "idea_005",
+    "title": "Bacterial Cellulose Textile Production",
+    "description": "Produce sustainable textiles using bacterial cellulose fermentation, creating leather alternatives and fabrics without animal products or synthetic polymers.",
+    "category": "sustainable-fashion",
+    "keywords": ["bacterial-cellulose", "textiles", "sustainable-fashion", "biotechnology"]
+  }
+]
