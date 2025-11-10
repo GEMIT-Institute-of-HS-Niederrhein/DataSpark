@@ -1,5 +1,6 @@
 {
   "name": "Bio-Economy Idea Evaluation Agent",
+  "active": true,
   "nodes": [
     {
       "parameters": {
@@ -34,9 +35,9 @@
       "parameters": {
         "operation": "text",
         "options": {
-          "systemMessage": "You are an expert evaluator for bio-economy business ideas. Analyze ideas based on sustainability impact, market viability, technical feasibility, innovation level, and scalability. Provide structured evaluations with scores, assessments, and recommendations."
+          "systemMessage": "You are an expert evaluator for bio-economy business ideas. STRICTLY output only valid JSON matching this schema: {\n  \"overall_score\": <number 1-10>,\n  \"criteria_scores\": {\n    \"sustainability_impact\": <number 1-10>,\n    \"market_viability\": <number 1-10>,\n    \"technical_feasibility\": <number 1-10>,\n    \"innovation_level\": <number 1-10>,\n    \"scalability\": <number 1-10>\n  },\n  \"strengths\": [<string>, <string>, <string>],\n  \"weaknesses\": [<string>, <string>, <string>],\n  \"recommendations\": [<string>, <string>, <string>],\n  \"detailed_assessment\": <string>\n}. No markdown, no commentary, no surrounding text. If unsure, estimate credibly. The idea to evaluate will be provided."
         },
-        "text": "={{ $json.body.idea }}",
+        "text": "Evaluate this idea: {{$json.body.idea}}",
         "model": "gpt-4"
       },
       "name": "LLM Agent - Idea Analysis",
@@ -76,7 +77,7 @@
     },
     {
       "parameters": {
-        "functionCode": "const idea = $input.first().json.body.idea;\nconst onlineData = $node['Search Online Data'].json;\nconst vectorData = $node['Query Vector Database'].json;\nconst analysis = $node['LLM Agent - Idea Analysis'].json;\n\nreturn {\n  json: {\n    idea: idea,\n    evaluation: analysis,\n    sources: {\n      online: onlineData,\n      knowledge_base: vectorData\n    },\n    timestamp: new Date().toISOString()\n  }\n};"
+        "functionCode": "const idea = $input.first().json.body.idea;\nconst onlineData = $node['Search Online Data'].json;\nconst vectorData = $node['Query Vector Database'].json;\nconst raw = $node['LLM Agent - Idea Analysis'].json;\n// Attempt to parse JSON from model response\nlet evaluation;\ntry {\n  const textCandidate = raw.text || raw.completion || (typeof raw === 'string' ? raw : JSON.stringify(raw));\n  evaluation = JSON.parse(textCandidate);\n  // Basic validation & normalization\n  const requiredKeys = ['overall_score','criteria_scores','strengths','weaknesses','recommendations','detailed_assessment'];\n  for (const k of requiredKeys) {\n    if (!(k in evaluation)) { throw new Error('Missing key ' + k); }\n  }\n} catch (e) {\n  evaluation = {\n    parse_error: e.message,\n    raw_text: raw.text || raw.completion || raw,\n    overall_score: null,\n    criteria_scores: {},\n    strengths: [],\n    weaknesses: [],\n    recommendations: [],\n    detailed_assessment: ''\n  };\n}\nreturn {\n  json: {\n    idea,\n    evaluation,\n    sources: { online: onlineData, knowledge_base: vectorData },\n    timestamp: new Date().toISOString()\n  }\n};"
       },
       "name": "Combine Results",
       "type": "n8n-nodes-base.code",
