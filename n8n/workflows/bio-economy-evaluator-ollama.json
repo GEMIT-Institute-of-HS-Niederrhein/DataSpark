@@ -1,0 +1,102 @@
+{
+  "name": "Bio-Economy Idea Evaluation (Ollama)",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "evaluate-idea",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "webhookId": "bio-economy-evaluator-ollama"
+    },
+    {
+      "parameters": {
+        "authentication": "none",
+        "requestMethod": "POST",
+        "url": "http://ollama:11434/api/generate",
+        "jsonParameters": true,
+        "options": {},
+        "sendBinaryData": false,
+        "bodyParametersJson": "={\n          \"model\": \"llama2\",\n          \"prompt\": \"You are an expert evaluator for bio-economy business ideas. STRICTLY output only valid JSON with keys: overall_score (1-10), criteria_scores { sustainability_impact, market_viability, technical_feasibility, innovation_level, scalability } each 1-10, strengths [3 items], weaknesses [3 items], recommendations [3 items], detailed_assessment (string). No extra text. Idea: {{$json.body.idea}}\",\n          \"stream\": false\n        }"
+      },
+      "name": "Ollama Generate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const idea = $input.first().json.body.idea;\nconst raw = $node['Ollama Generate'].json;\n// Ollama response has 'response' with the whole generated text.\nlet evaluation;\ntry {\n  const textCandidate = raw.response || raw.text || (typeof raw === 'string' ? raw : JSON.stringify(raw));\n  evaluation = JSON.parse(textCandidate);\n} catch (e) {\n  evaluation = { parse_error: e.message, raw_text: raw.response || raw.text || raw };\n}\n// Basic normalization\nif (evaluation.criteria_scores) {\n  ['sustainability_impact','market_viability','technical_feasibility','innovation_level','scalability'].forEach(k => {\n    if (evaluation.criteria_scores[k] === undefined) evaluation.criteria_scores[k] = null;\n  });\n} else {\n  evaluation.criteria_scores = {};\n}\nreturn { json: { idea, evaluation, timestamp: new Date().toISOString() } };"
+      },
+      "name": "Format Evaluation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        750,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      },
+      "name": "Response",
+      "type": "n8n-nodes-base.respond",
+      "typeVersion": 1,
+      "position": [
+        950,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Ollama Generate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Generate": {
+      "main": [
+        [
+          {
+            "node": "Format Evaluation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Evaluation": {
+      "main": [
+        [
+          {
+            "node": "Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "tags": [ { "name": "bio-economy" }, { "name": "ollama" } ]
+}
