@@ -1,97 +1,106 @@
 # DataSpark
 
-An automation demo showcasing AI agent creation and interaction using n8n and LangChain. Build agentic workflows and integrate LLMs via API or self-hosted models. The entire demo runs in Docker for easy startup and testing.
+A self-hosted AI automation platform based on the [n8n Self-hosted AI Starter Kit](https://github.com/n8n-io/self-hosted-ai-starter-kit). Build AI workflows with n8n, Llama via Ollama, and vector search with Qdrant - all running locally with Docker.
 
-## Overview
+## What's Included
 
-DataSpark demonstrates an intelligent automation system for evaluating bio-economy business ideas using AI agents. The system combines workflow orchestration (n8n), large language models (OpenAI API or self-hosted Ollama), and vector databases (Qdrant) to provide automated, consistent, and comprehensive idea assessments.
-
-## Features
-
-- 🤖 **AI Agent Workflows**: Visual workflow builder with n8n
-- 🧠 **Flexible LLM Integration**: Use OpenAI API or self-hosted models (Ollama)
-- 📚 **Vector Knowledge Base**: Semantic search with Qdrant
-- 🌱 **Bio-Economy Use Case**: Automated idea evaluation against sustainability, market viability, and technical feasibility
-- 🐳 **Docker-Based**: Complete stack runs with docker-compose
-- 🔧 **Extensible**: Built on LangChain for easy customization
-
-## Architecture
-
-```
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   n8n       │────▶│  LLM Agent  │────▶│   Qdrant    │
-│  Workflows  │     │ (OpenAI or  │     │  Vector DB  │
-│             │     │   Ollama)   │     │             │
-└─────────────┘     └─────────────┘     └─────────────┘
-```
+- **n8n** - Low-code workflow automation platform with 400+ integrations
+- **Ollama** - Run Llama 3.2 and other LLMs locally
+- **Qdrant** - Vector database for semantic search
+- **PostgreSQL** - Database for n8n
 
 ## Quick Start
 
 ### Prerequisites
 
 - Docker and Docker Compose
-- 8GB+ RAM (12GB+ for self-hosted models)
+- 8GB+ RAM (12GB+ recommended for better performance)
+- For GPU support: NVIDIA or AMD GPU with appropriate drivers
 
 ### Installation
 
-1. Clone the repository:
+1. **Clone the repository**:
 ```bash
 git clone https://github.com/GEMIT-Institute-of-HS-Niederrhein/DataSpark.git
 cd DataSpark
 ```
 
-2. Configure environment:
+2. **Set up environment variables**:
 ```bash
 cp .env.example .env
-# Edit .env with your API keys
 ```
 
-3. Start services:
+3. **Start the services**:
+
+For **CPU-only** (default):
 ```bash
-./start.sh
+docker compose --profile cpu up
 ```
 
-### Access Points
+For **NVIDIA GPU**:
+```bash
+docker compose --profile gpu-nvidia up
+```
 
-- **n8n Dashboard**: http://localhost:5678 (admin/changeme)
+For **AMD GPU**:
+```bash
+docker compose --profile gpu-amd up
+```
+
+4. **Wait for setup to complete**:
+   - First run will download Llama 3.2 (may take several minutes)
+   - Workflows will be automatically imported
+   - n8n will start on http://localhost:5678
+
+### Access the Services
+
+- **n8n Workflows**: http://localhost:5678
 - **Ollama API**: http://localhost:11434
 - **Qdrant Dashboard**: http://localhost:6333/dashboard
 
-## Usage
+## Included Workflows
 
-### Import Bio-Economy Workflow
+The starter kit includes two demo workflows for bio-economy idea evaluation:
 
-1. Access n8n at http://localhost:5678
-2. Click "Import from File"
-3. Select `n8n/workflows/bio-economy-evaluator.json`
-4. Configure your LLM credentials (OpenAI or Ollama)
-5. Activate the workflow
+1. **bio-economy-evaluator.json** - Uses OpenAI API
+2. **bio-economy-evaluator-ollama.json** - Uses local Llama via Ollama
 
-### Evaluate an Idea
+These workflows demonstrate:
+- Processing webhook requests
+- AI-powered content analysis
+- Structured response generation
 
-Send a POST request to the webhook:
+## Building Your Own Workflows
+
+1. Open n8n at http://localhost:5678
+2. Create a new workflow or duplicate an existing one
+3. Use the available nodes:
+   - **AI nodes**: Ollama, OpenAI, LangChain agents
+   - **Vector DB**: Qdrant for semantic search
+   - **Data processing**: Transform, filter, aggregate data
+   - **Integrations**: 400+ apps and services
+
+4. Save your workflow - it will persist in the PostgreSQL database
+
+## Using Different LLM Models
+
+### Pull additional models:
 
 ```bash
-curl -X POST http://localhost:5678/webhook/evaluate-idea \
-  -H "Content-Type: application/json" \
-  -d '{
-    "idea": "Develop biodegradable packaging from algae cultivation"
-  }'
+# List available models
+docker exec ollama ollama list
+
+# Pull a specific model
+docker exec ollama ollama pull llama3.1
+docker exec ollama ollama pull mistral
+docker exec ollama ollama pull codellama
 ```
 
-### Using Self-Hosted Models
+### Use in your workflows:
 
-Pull a model with Ollama:
-
-```bash
-docker exec -it dataspark-ollama ollama pull llama2
-```
-
-## Documentation
-
-- [Setup Guide](docs/SETUP.md) - Detailed installation and configuration
-- [Architecture](docs/ARCHITECTURE.md) - System design and components
-- [Use Case](docs/USE_CASE.md) - Bio-economy evaluation scenarios
+In n8n, configure the Ollama node with:
+- **Base URL**: `http://ollama:11434`
+- **Model**: Name of your pulled model (e.g., `llama3.2`)
 
 ## Project Structure
 
@@ -99,75 +108,84 @@ docker exec -it dataspark-ollama ollama pull llama2
 DataSpark/
 ├── docker-compose.yml          # Service orchestration
 ├── .env.example                # Environment template
-├── start.sh                    # Startup script
 ├── n8n/
-│   └── workflows/              # n8n workflow definitions
-│       └── bio-economy-evaluator.json
-├── agents/
-│   └── langchain_agents.py     # LangChain agent examples
-├── data/
-│   └── sample-bio-economy-ideas.json
-├── docs/                       # Documentation
-└── requirements.txt            # Python dependencies
+│   └── demo-data/
+│       ├── workflows/          # Auto-imported workflows
+│       └── credentials/        # Auto-imported credentials
+├── shared/                     # Shared data between containers
+└── README.md
 ```
 
-## LLM Options
+## Storage and Persistence
 
-### Option 1: OpenAI API (Recommended for Getting Started)
+All data persists in Docker volumes:
+- `n8n_storage` - n8n workflows and settings
+- `postgres_storage` - PostgreSQL database
+- `ollama_storage` - Downloaded LLM models
+- `qdrant_storage` - Vector database collections
 
-- Fast and reliable
-- Latest models (GPT-4, etc.)
-- Requires API key and usage fees
+## Stopping and Restarting
 
-### Option 2: Self-Hosted with Ollama
+```bash
+# Stop services
+docker compose --profile cpu down
 
-- Run locally, no API costs
-- Privacy-friendly (data stays on-premise)
-- Requires more computational resources
+# Stop and remove volumes (⚠️ deletes all data)
+docker compose --profile cpu down -v
+
+# Restart services
+docker compose --profile cpu up
+```
+
+## Common Use Cases
+
+Build workflows for:
+- **Document Analysis** - Process PDFs, extract insights
+- **Chatbots** - Slack bots, Discord bots, custom chat interfaces
+- **Data Enrichment** - Augment data with AI-generated content
+- **Content Generation** - Create summaries, translations, reports
+- **Semantic Search** - Find relevant information using vector embeddings
+- **API Automation** - Integrate AI into your existing APIs
 
 ## Customization
 
-### Add Your Own Knowledge Base
+### Add your own workflows:
 
-1. Access Qdrant at http://localhost:6333/dashboard
-2. Create or update collections
-3. Upload domain-specific documents
-4. Update n8n workflow to query your data
+1. Export your workflow from n8n as JSON
+2. Place it in `n8n/demo-data/workflows/`
+3. Restart the services to auto-import
 
-### Create Custom Agents
+### Configure credentials:
 
-1. Use LangChain examples in `agents/` directory
-2. Define agent roles and tools
-3. Build workflows in n8n
-4. Connect to your data sources
+1. Create credentials in n8n UI (OpenAI, APIs, etc.)
+2. Workflows can reference these credentials
 
-## Use Cases
+### Mac Users:
 
-The demo showcases bio-economy idea evaluation, but the architecture supports:
-
-- Research proposal assessment
-- Product concept validation
-- Market analysis automation
-- Technical feasibility studies
-- Grant application screening
-- Innovation portfolio management
+If running Ollama locally on your Mac, uncomment in `.env`:
+```bash
+OLLAMA_HOST=host.docker.internal:11434
+```
 
 ## Technologies
 
-- **n8n**: Workflow automation platform
-- **LangChain**: Agent framework for LLM applications
-- **Ollama**: Self-hosted LLM inference server
-- **Qdrant**: Vector database for semantic search
-- **Docker**: Containerization and orchestration
+- **[n8n](https://n8n.io/)** - Workflow automation
+- **[Ollama](https://ollama.ai/)** - Local LLM runtime
+- **[Qdrant](https://qdrant.tech/)** - Vector database
+- **[PostgreSQL](https://www.postgresql.org/)** - Relational database
 
-## Contributing
+## Based On
 
-Contributions are welcome! Please feel free to submit issues or pull requests.
+This project is built on the official [n8n Self-hosted AI Starter Kit](https://github.com/n8n-io/self-hosted-ai-starter-kit), providing a solid foundation for building AI-powered workflows.
+
+## Support
+
+- **n8n Documentation**: https://docs.n8n.io/
+- **Ollama Models**: https://ollama.ai/library
+- **Qdrant Docs**: https://qdrant.tech/documentation/
+
+For issues specific to this project, please open an issue on GitHub.
 
 ## License
 
 This project is provided as a demo and reference implementation.
-
-## Support
-
-For questions and support, please open an issue on GitHub.

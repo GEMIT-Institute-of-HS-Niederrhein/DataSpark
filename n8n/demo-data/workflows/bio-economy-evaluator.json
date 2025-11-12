@@ -1,0 +1,161 @@
+{
+  "name": "Bio-Economy Idea Evaluation Agent",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "evaluate-idea",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "webhookId": "bio-economy-evaluator"
+    },
+    {
+      "parameters": {
+        "content": "## Bio-Economy Idea Evaluation System\n\nYou are an expert evaluator for bio-economy business ideas. Your task is to analyze submitted ideas based on:\n\n1. **Sustainability Impact**: Environmental benefits and circular economy principles\n2. **Market Viability**: Target market, competition, and revenue potential\n3. **Technical Feasibility**: Required technology, resources, and timeline\n4. **Innovation Level**: Uniqueness and advancement over existing solutions\n5. **Scalability**: Growth potential and market expansion possibilities\n\nProvide a structured evaluation with:\n- Overall score (1-10)\n- Detailed assessment for each criterion\n- Strengths and weaknesses\n- Recommendations for improvement\n- Next steps",
+        "options": {}
+      },
+      "name": "System Prompt",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        450,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {
+          "systemMessage": "You are an expert evaluator for bio-economy business ideas. STRICTLY output only valid JSON matching this schema: {\n  \"overall_score\": <number 1-10>,\n  \"criteria_scores\": {\n    \"sustainability_impact\": <number 1-10>,\n    \"market_viability\": <number 1-10>,\n    \"technical_feasibility\": <number 1-10>,\n    \"innovation_level\": <number 1-10>,\n    \"scalability\": <number 1-10>\n  },\n  \"strengths\": [<string>, <string>, <string>],\n  \"weaknesses\": [<string>, <string>, <string>],\n  \"recommendations\": [<string>, <string>, <string>],\n  \"detailed_assessment\": <string>\n}. No markdown, no commentary, no surrounding text. If unsure, estimate credibly. The idea to evaluate will be provided."
+        },
+        "text": "Evaluate this idea: {{$json.body.idea}}",
+        "model": "gpt-4"
+      },
+      "name": "LLM Agent - Idea Analysis",
+      "type": "n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        650,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "query": "={{ $json.body.idea }} bio-economy sustainability market"
+      },
+      "name": "Search Online Data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        450,
+        450
+      ]
+    },
+    {
+      "parameters": {
+        "qdrantCollection": "bio-economy-knowledge",
+        "text": "={{ $json.body.idea }}",
+        "topK": 5
+      },
+      "name": "Query Vector Database",
+      "type": "n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1,
+      "position": [
+        450,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const idea = $input.first().json.body.idea;\nconst onlineData = $node['Search Online Data'].json;\nconst vectorData = $node['Query Vector Database'].json;\nconst raw = $node['LLM Agent - Idea Analysis'].json;\n// Attempt to parse JSON from model response\nlet evaluation;\ntry {\n  const textCandidate = raw.text || raw.completion || (typeof raw === 'string' ? raw : JSON.stringify(raw));\n  evaluation = JSON.parse(textCandidate);\n  // Basic validation & normalization\n  const requiredKeys = ['overall_score','criteria_scores','strengths','weaknesses','recommendations','detailed_assessment'];\n  for (const k of requiredKeys) {\n    if (!(k in evaluation)) { throw new Error('Missing key ' + k); }\n  }\n} catch (e) {\n  evaluation = {\n    parse_error: e.message,\n    raw_text: raw.text || raw.completion || raw,\n    overall_score: null,\n    criteria_scores: {},\n    strengths: [],\n    weaknesses: [],\n    recommendations: [],\n    detailed_assessment: ''\n  };\n}\nreturn {\n  json: {\n    idea,\n    evaluation,\n    sources: { online: onlineData, knowledge_base: vectorData },\n    timestamp: new Date().toISOString()\n  }\n};"
+      },
+      "name": "Combine Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        850,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      },
+      "name": "Response",
+      "type": "n8n-nodes-base.respond",
+      "typeVersion": 1,
+      "position": [
+        1050,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "LLM Agent - Idea Analysis",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search Online Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Query Vector Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Agent - Idea Analysis": {
+      "main": [
+        [
+          {
+            "node": "Combine Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Results": {
+      "main": [
+        [
+          {
+            "node": "Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "bio-economy"
+    },
+    {
+      "name": "agent"
+    }
+  ]
+}
